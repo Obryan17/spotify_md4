@@ -38,34 +38,40 @@ graph TD
 
 | Pipeline | Approche | Justification |
 |----------|----------|---------------|
-| catalog_ingestion | ETL | ... |
-| streaming_events | ... | ... |
-| aggregation | ... | ... |
-| streaming_trends (Spark) | ... | ... |
+| catalog_ingestion | ETL | Nettoyage des données avant insertion PostgreSQL |
+| streaming_events | ELT | Données brutes stockées puis transformées via Spark |
+| aggregation | ELT | Calculs massifs réalisés sur data lake (MinIO) |
+| streaming_trends (Spark) | ELT | Traitement temps réel flexible et scalable |
 
-### Partitionnement Parquet
+## Partitionnement Parquet
 
-Expliquer ici votre stratégie de partitionnement des fichiers Parquet sur MinIO.
+Structure :
+
 
 ```
 spotify-parquet/
 └── listening_events/
-    └── date=2025-01-15/
-        └── hour=14/
-            └── part-00000.parquet
+├── date=2025-01-15/
+│ ├── hour=14/
+│ │ └── part-00000.parquet
 ```
 
-**Pourquoi cette structure ?**
+### Pourquoi cette structure ?
+
+- Optimise les requêtes temporelles (date + heure)
+- Permet le partition pruning dans Spark
+- Réduit les scans inutiles sur gros volumes
+- Facilite les dashboards temps réel
 → À compléter
 
 ### Topics Kafka — Stratégie de partitionnement
 
 | Topic | Partitions | Clé | Justification |
-|-------|-----------|-----|---------------|
-| listening_events | 6 | user_id | ... |
-| p2p_network_events | 6 | peer_id | ... |
-| catalog_updates | 3 | track_id | ... |
-| fraud_alerts | 3 | user_id | ... |
+|-------|------------|-----|---------------|
+| listening_events | 6 | user_id | répartir la charge par utilisateur |
+| p2p_network_events | 6 | peer_id | équilibrer réseau P2P |
+| catalog_updates | 3 | track_id | cohérence des mises à jour |
+| fraud_alerts | 3 | user_id | regroupement des comportements suspects |
 
 **Pourquoi `user_id` comme clé pour `listening_events` ?**
 → À compléter
@@ -76,10 +82,19 @@ spotify-parquet/
 
 ### Pourquoi CeleryExecutor (pas KubernetesExecutor) ?
 
+- adapté aux projets étudiants / petite infrastructure
+- simple à déployer avec Redis + workers
+- moins complexe que KubernetesExecutor
+- suffisant pour batch quotidien et pipelines ETL
+
 → À compléter
 
 ### Gestion des secrets
 
+- Variables Airflow pour configurations simples
+- fichier `.env` pour le développement local
+- credentials injectés via Docker Compose
+- jamais de secrets en dur dans Git
 → Comment votre groupe gère les credentials (PostgreSQL password, MinIO keys...) ?
 
 ---
